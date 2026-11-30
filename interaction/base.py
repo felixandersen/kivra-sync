@@ -53,9 +53,11 @@ class InteractionProvider(ABC):
                 - receipts_total (int): Total number of receipts found
                 - receipts_fetched (int): Number of receipts fetched
                 - receipts_stored (int): Number of receipts stored (didn't already exist)
+                - receipts_failed (int): Number of receipts that failed to download
                 - letters_total (int): Total number of letters found
                 - letters_fetched (int): Number of letters fetched
                 - letters_stored (int): Number of letters stored (didn't already exist)
+                - letters_failed (int): Number of letters that failed to download
         """
         pass
     

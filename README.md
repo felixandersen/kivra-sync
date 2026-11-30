@@ -179,6 +179,12 @@ python kivra_sync.py YYYYMMDDXXXX --max-letters 10 --max-receipts 5
 python kivra_sync.py YYYYMMDDXXXX --max-receipts 0
 ```
 
+### Rate Limits and Failed Downloads
+
+Kivra rate-limits downloads, which mostly shows up on a first sync of a large account. When Kivra answers `429 Too Many Requests` (or a temporary 5xx error), kivra-sync waits for the time in the `Retry-After` header and retries, up to 5 times per request.
+
+If a document still can't be downloaded, it is counted as failed in the sync summary and the run exits with a non-zero status. The document's JSON metadata is written only after its files are stored, so failed documents are retried automatically on the next sync.
+
 ## Command-Line Reference
 
 ### General Options

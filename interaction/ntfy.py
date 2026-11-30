@@ -140,15 +140,21 @@ class NtfyInteractionProvider(InteractionProvider):
         """
         receipts_count = stats['receipts_total'] if stats['receipts_fetched'] == stats['receipts_total'] else f"{stats['receipts_fetched']} of {stats['receipts_total']}"
         letters_count = stats['letters_total'] if stats['letters_fetched'] == stats['letters_total'] else f"{stats['letters_fetched']} of {stats['letters_total']}"
+        receipts_failed = stats.get('receipts_failed', 0)
+        letters_failed = stats.get('letters_failed', 0)
+        failed = receipts_failed + letters_failed
+        title = "Kivra sync completed with errors" if failed else "Kivra sync completed"
         message = (
-            f"Kivra sync completed\n"
-            f"Receipts: {stats.get('receipts_stored', 0)} new items, {receipts_count} fetched\n"
-            f"Letters: {stats.get('letters_stored', 0)} new items, {letters_count} fetched"
+            f"{title}\n"
+            f"Receipts: {stats.get('receipts_stored', 0)} new items, {receipts_count} fetched, {receipts_failed} failed\n"
+            f"Letters: {stats.get('letters_stored', 0)} new items, {letters_count} fetched, {letters_failed} failed"
         )
+        if failed:
+            message += "\nRun the sync again to retry the failed downloads."
         
         headers = {
-            "Title": "Kivra sync completed",
-            "Priority": "default",
+            "Title": title,
+            "Priority": "high" if failed else "default",
             **self.ntfy_headers
         }
         

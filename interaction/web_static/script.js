@@ -146,7 +146,10 @@ function updateUI(data) {
             handleAuthenticatedState();
             break;
         case 'complete':
-            handleCompleteState(data.stats, message);
+            handleCompleteState(data.stats, message, 'success');
+            break;
+        case 'complete_with_errors':
+            handleCompleteState(data.stats, message, 'warning');
             break;
         case 'error':
             handleErrorState(message);
@@ -220,14 +223,14 @@ function handleAuthenticatedState() {
 }
 
 // Handle completion state
-function handleCompleteState(stats, message) {
+function handleCompleteState(stats, message, outcome) {
     runButton.disabled = false;
     runButton.innerHTML = 'Run sync now';
     hideElement(qrContainer);
     hideElement(spinner);
     
     // Show results
-    showResults(true, message, stats);
+    showResults(outcome, message, stats);
 }
 
 // Handle error state
@@ -238,17 +241,22 @@ function handleErrorState(message) {
     hideElement(spinner);
     
     // Show error results
-    showResults(false, message);
+    showResults('error', message);
 }
 
 // Show results section
-function showResults(isSuccess, message, stats = null) {
-    resultsElement.className = `results ${isSuccess ? 'success' : 'error'}`;
+function showResults(outcome, message, stats = null) {
+    const titles = {
+        success: 'Sync completed',
+        warning: 'Sync completed with errors',
+        error: 'Sync failed'
+    };
+    resultsElement.className = `results ${outcome}`;
     
-    let content = `<h3>${isSuccess ? 'Sync completed' : 'Sync failed'}</h3>`;
+    let content = `<h3>${titles[outcome]}</h3>`;
     content += `<pre>${message}</pre>`;
     
-    if (stats && isSuccess) {
+    if (stats && outcome !== 'error') {
         content += '<div class="stats">';
         content += `<div class="stats-item">
             <span class="stats-label">Receipts found:</span>
@@ -263,6 +271,10 @@ function showResults(isSuccess, message, stats = null) {
             <span class="stats-value">${stats.receipts_stored || 0}</span>
         </div>`;
         content += `<div class="stats-item">
+            <span class="stats-label">Receipts failed:</span>
+            <span class="stats-value">${stats.receipts_failed || 0}</span>
+        </div>`;
+        content += `<div class="stats-item">
             <span class="stats-label">Letters found:</span>
             <span class="stats-value">${stats.letters_total || 0}</span>
         </div>`;
@@ -273,6 +285,10 @@ function showResults(isSuccess, message, stats = null) {
         content += `<div class="stats-item">
             <span class="stats-label">New letters:</span>
             <span class="stats-value">${stats.letters_stored || 0}</span>
+        </div>`;
+        content += `<div class="stats-item">
+            <span class="stats-label">Letters failed:</span>
+            <span class="stats-value">${stats.letters_failed || 0}</span>
         </div>`;
         content += '</div>';
     }
