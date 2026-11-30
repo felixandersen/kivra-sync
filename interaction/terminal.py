@@ -76,7 +76,12 @@ class TerminalInteractionProvider(InteractionProvider):
             fetched = stats.get(f'{key}_fetched', 0)
             total = stats.get(f'{key}_total', 0)
             count = fetched if fetched == total else f'{fetched} of {total}'
-            print(f'{label}: {stats.get(f"{key}_stored", 0)} new items, {count} fetched')
+            failed = stats.get(f'{key}_failed', 0)
+            suffix = f', {failed} failed' if failed else ''
+            print(f'{label}: {stats.get(f"{key}_stored", 0)} new items, {count} fetched{suffix}')
+        failed = stats.get('receipts_failed', 0) + stats.get('letters_failed', 0)
+        if failed:
+            print(f'{failed} download(s) failed. Run the sync again to retry them.')
 
     def report_authentication_success(self):
         print('BankID authentication successful! Starting data sync...')

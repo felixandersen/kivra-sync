@@ -69,14 +69,17 @@ class LetterFetcher:
                 print(f"\nLimiting to {max_count} letters (of {len(all_letters)} available)")
                 all_letters = all_letters[:max_count]
             
-            # Add a counter for stored letters
             letters_stored = 0
+            letters_failed = 0
             
             # Process each letter
             print("\nFetching PDF and details for each letter...")
             for letter_data in all_letters:
-                # Pass the counter to _process_letter and get the updated value
-                letters_stored = self._process_letter(letter_data, letters_stored)
+                outcome = self._process_letter(letter_data)
+                if outcome == 'stored':
+                    letters_stored += 1
+                elif outcome == 'failed':
+                    letters_failed += 1
                 
             print("\nFinished processing all letters!")
             
@@ -84,28 +87,31 @@ class LetterFetcher:
             return {
                 'letters_total': total_letters,
                 'letters_fetched': len(all_letters[:max_count] if max_count is not None else all_letters),
-                'letters_stored': letters_stored
+                'letters_stored': letters_stored,
+                'letters_failed': letters_failed
             }
             
         except Exception as e:
             logging.error(f"Error fetching letters: {str(e)}")
             raise
     
-    def _process_letter(self, letter_data, letters_stored):
+    def _process_letter(self, letter_data):
         """
         Process a single letter.
         
+        The letter parts are stored before the JSON metadata, so the JSON acts
+        as a "done" marker. A letter that failed is retried on the next sync.
+        
         Args:
             letter_data (dict): Letter data from the list
-            letters_stored (int): Counter for stored letters
             
         Returns:
-            int: Updated counter for stored letters
+            str: 'stored', 'skipped', 'empty' (nothing storable) or 'failed'
         """
         letter_key = letter_data.get('key')
         if not letter_key:
             logging.warning("Letter missing key, skipping")
-            return
+            return 'failed'
         
         # Create metadata based on date and sender
         date = format_date(letter_data.get('receivedAt', 'unknown_date'))
@@ -118,7 +124,7 @@ class LetterFetcher:
         json_metadata = letter.get_metadata()
         if self.document_store.exists(json_metadata):
             print(f"Skipping letter {letter_key} - already fetched")
-            return letters_stored
+            return 'skipped'
         
         print(f"\nProcessing letter: {letter_key}")
         
@@ -129,19 +135,17 @@ class LetterFetcher:
             # Combine metadata from the list with detailed information
             letter_data = {**letter_data, "content": content_data}
             
-            # 2. Store letter metadata
+            # 2. Process letter parts (raises if a PDF part fails to download)
+            parts_stored = self._process_letter_parts(letter, content_data)
+            
+            # 3. Store letter metadata last, marking the letter as done
             self.document_store.report_metadata(letter_data, json_metadata)
             print(f"Saved metadata for letter {letter_key}")
-            
-            # 3. Process letter parts
-            parts_stored = self._process_letter_parts(letter, content_data)
-            if parts_stored > 0:
-                letters_stored += 1
+            return 'stored' if parts_stored > 0 else 'empty'
             
         except Exception as e:
             logging.error(f"Error processing letter {letter_key}: {str(e)}")
-        
-        return letters_stored
+            return 'failed'
     
     def _process_letter_parts(self, letter, content_data):
         """

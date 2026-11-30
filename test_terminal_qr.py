@@ -176,6 +176,16 @@ class TerminalQRTests(unittest.TestCase):
                          '\nAll done!\nReceipts: 0 new items, 0 fetched\n'
                          'Letters: 1 new items, 1 of 3 fetched\n')
 
+    def test_console_reports_failed_downloads(self):
+        TerminalInteractionProvider().report_completion({
+            'receipts_total': 495, 'receipts_fetched': 495, 'receipts_stored': 32, 'receipts_failed': 463,
+            'letters_total': 3, 'letters_fetched': 3, 'letters_stored': 3, 'letters_failed': 0,
+        })
+        self.assertEqual(self.output.getvalue(),
+                         '\nAll done!\nReceipts: 32 new items, 495 fetched, 463 failed\n'
+                         'Letters: 3 new items, 3 fetched\n'
+                         '463 download(s) failed. Run the sync again to retry them.\n')
+
     def test_console_reports_missing_counters_as_zero(self):
         TerminalInteractionProvider().report_completion({'letters_total': 3})
         self.assertEqual(self.output.getvalue(),

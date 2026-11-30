@@ -78,6 +78,11 @@ header h1 {
     color: #2d5a2d;
 }
 
+.status.complete_with_errors {
+    background: #fff4e0;
+    color: #8a5300;
+}
+
 .status.error {
     background: #ffeaea;
     color: #d63031;
@@ -197,6 +202,12 @@ header h1 {
     background: #e8f5e8;
     border: 1px solid #c3e6cb;
     color: #2d5a2d;
+}
+
+.results.warning {
+    background: #fff4e0;
+    border: 1px solid #f5d9a8;
+    color: #8a5300;
 }
 
 .results.error {

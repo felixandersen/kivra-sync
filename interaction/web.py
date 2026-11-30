@@ -111,23 +111,31 @@ class WebInteractionProvider(InteractionProvider):
         receipts_count = stats['receipts_total'] if stats['receipts_fetched'] == stats['receipts_total'] else f"{stats['receipts_fetched']} of {stats['receipts_total']}"
         letters_count = stats['letters_total'] if stats['letters_fetched'] == stats['letters_total'] else f"{stats['letters_fetched']} of {stats['letters_total']}"
         
+        receipts_failed = stats.get('receipts_failed', 0)
+        letters_failed = stats.get('letters_failed', 0)
+        failed = receipts_failed + letters_failed
+        
+        headline = (
+            f"Sync completed with {failed} failed download{'s' if failed != 1 else ''}. Run sync again to retry them."
+            if failed else "Sync completed successfully!"
+        )
         message = (
-            f"Sync completed successfully!\n"
-            f"Receipts: {stats.get('receipts_stored', 0)} new items, {receipts_count} fetched\n"
-            f"Letters: {stats.get('letters_stored', 0)} new items, {letters_count} fetched"
+            f"{headline}\n"
+            f"Receipts: {stats.get('receipts_stored', 0)} new items, {receipts_count} fetched, {receipts_failed} failed\n"
+            f"Letters: {stats.get('letters_stored', 0)} new items, {letters_count} fetched, {letters_failed} failed"
         )
         
         # Send SSE update
         self._send_sse_message({
-            "status": "complete",
+            "status": "complete_with_errors" if failed else "complete",
             "message": message,
             "stats": stats
         })
         
         # Also print to console
         print("\nAll done!")
-        print(f"Receipts: {stats['receipts_fetched']} of {stats['receipts_total']} fetched, {stats.get('receipts_stored', 0)} stored")
-        print(f"Letters: {stats['letters_fetched']} of {stats['letters_total']} fetched, {stats.get('letters_stored', 0)} stored")
+        print(f"Receipts: {stats['receipts_fetched']} of {stats['receipts_total']} fetched, {stats.get('receipts_stored', 0)} stored, {receipts_failed} failed")
+        print(f"Letters: {stats['letters_fetched']} of {stats['letters_total']} fetched, {stats.get('letters_stored', 0)} stored, {letters_failed} failed")
         print(f"Web interface available at http://{self.host}:{self.port}")
     
     def report_authentication_success(self):

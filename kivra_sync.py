@@ -49,9 +49,11 @@ def fetch_documents(args, interaction_provider, document_store, temp_dir):
             'receipts_total': 0,
             'receipts_fetched': 0,
             'receipts_stored': 0,
+            'receipts_failed': 0,
             'letters_total': 0,
             'letters_fetched': 0,
-            'letters_stored': 0
+            'letters_stored': 0,
+            'letters_failed': 0
         }
         
         # Fetch receipts if enabled
@@ -69,6 +71,10 @@ def fetch_documents(args, interaction_provider, document_store, temp_dir):
         # Report completion
         interaction_provider.report_completion(stats)
         
+        failed = stats['receipts_failed'] + stats['letters_failed']
+        if failed:
+            logging.error(f"{failed} document(s) failed to download; run the sync again to retry them")
+            return 1
         return 0
     except Exception as e:
         logging.error(f"Error: {str(e)}")
