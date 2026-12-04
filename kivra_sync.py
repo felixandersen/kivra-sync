@@ -11,6 +11,7 @@ import tempfile
 from __version__ import __version__
 from kivra.auth import KivraAuth
 from kivra.api import KivraApiClient
+from kivra.company import fetch_company_mailboxes
 from kivra.receipts import ReceiptFetcher
 from kivra.letters import LetterFetcher
 from storage.filesystem import FileSystemStoreProvider
@@ -65,6 +66,27 @@ def fetch_documents(args, interaction_provider, document_store, temp_dir):
             letter_fetcher = LetterFetcher(api_client, document_store)
             letter_stats = letter_fetcher.fetch_letters(max_count=None if args.max_letters == 0 else args.max_letters)
             stats.update(letter_stats)
+
+        # Fetch company mailbox letters if enabled
+        if args.fetch_letters and args.include_company_mailboxes:
+            try:
+                company_stats, company_errors = fetch_company_mailboxes(
+                    api_client, document_store,
+                    max_count=None if args.max_letters == 0 else args.max_letters
+                )
+            except Exception as exc:
+                logging.error('Company mailbox discovery failed: %s', exc)
+                company_stats = {'letters_total': 0, 'letters_fetched': 0, 'letters_stored': 0}
+                company_errors = ['discovery']
+            for key in ('letters_total', 'letters_fetched', 'letters_stored'):
+                stats[key] += company_stats[key]
+
+            if company_errors:
+                logging.error('Company mailbox sync failed for %s mailbox(es)', len(company_errors))
+                interaction_provider.report_error(
+                    'Company mailbox sync failed. Check terminal for details.', stats
+                )
+                return 1
         
         # Report completion
         interaction_provider.report_completion(stats)
@@ -124,6 +146,8 @@ def main():
     parser.add_argument('--no-fetch-letters', action='store_false', dest='fetch_letters', help='Do not fetch letters')
     parser.add_argument('--max-receipts', type=int, default=0, help='Maximum number of receipts to fetch (default: 0, 0 for unlimited)')
     parser.add_argument('--max-letters', type=int, default=0, help='Maximum number of letters to fetch (default: 0, 0 for unlimited)')
+    parser.add_argument('--include-company-mailboxes', action='store_true', default=False,
+                        help='Also fetch letters from company mailboxes you have access to (default: disabled)')
     
     args = parser.parse_args()
     
